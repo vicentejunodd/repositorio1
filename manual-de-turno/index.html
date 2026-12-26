@@ -77,6 +77,16 @@ h3.g{font:700 15px/1.2 "Inter Tight",sans-serif;color:var(--tea);margin:22px 0 8
 #f .see{font-size:15px;margin:14px 0}
 #f .tag{font-size:12px;color:#2b7a4b;font-weight:700}
 #f .mk{display:none}
+#f .ped{border:2px solid #6b3fa0;border-radius:12px;padding:8px 12px;margin:14px 0;background:light-dark(#f6f1fb,#21182c)}
+#f .pedl{display:inline-block;background:#6b3fa0;color:#fff;font-weight:700;font-size:13px;padding:3px 10px;border-radius:999px;margin:2px 0 4px}
+#f .ped h2{background:#6b3fa0}
+#f .ind-h.pedh,#f .ped .ind-h{background:#6b3fa0}
+#f .ind-h.pedh .cp,#f .ped .ind-h .cp{color:#6b3fa0}
+#f .ped h3{color:light-dark(#6b3fa0,#c9a8f0)}
+.cats a.pedc{background:#6b3fa0;color:#fff}.cats a.pedc small{color:#e6d8f5}
+.cats a.pedc.on{outline:3px solid #ffb36b}
+.it.pedi{border-left:5px solid #6b3fa0}
+h3.g.pedg{color:#6b3fa0}
 details.refs{margin-top:22px;border-top:1px solid var(--line);padding-top:10px}
 details.refs summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--tea)}
 details.refs .ref{font-size:13px;line-height:1.45;color:var(--mut)}
@@ -112,6 +122,7 @@ mark{background:#ffe08a;color:#14212a;border-radius:3px}
 }
 @media(prefers-reduced-motion:reduce){#pnl{transition:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:10px 0}.figs.ancho{grid-template-columns:1fr}.figs figure{margin:0;border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#fff;break-inside:avoid}.figs img{width:100%;height:auto;display:block;background:#000}.figs figcaption{padding:8px 10px;font-size:.88em;line-height:1.35}.figs .cred{display:block;color:#777;font-size:.85em;margin-top:4px}.small{font-size:.85em;color:#666}
 </style>
 </head>
 <body>
@@ -146,15 +157,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
 const CALCN={mantencion:'Mantención',bolos:'Bolos',velocidad:'Goteo',infusiones:'Infusiones',sodio:'Sodio',potasio:'Potasio',mgpca:'Mg, P y Ca',insulina:'Insulina'};
 
-function item(f,extra=''){return `<a class="it" href="#${f.id}"><b>${esc(f.t)}</b><small>${esc(f.d)}</small>${extra}</a>`}
+const isPed=f=>(D.groups[f.g]||'').startsWith('Pediatría');
+function item(f,extra=''){return `<a class="it${isPed(f)?' pedi':''}" href="#${f.id}"><b>${esc(f.t)}</b><small>${esc(f.d)}</small>${extra}</a>`}
 function home(){
  document.title='Manual v1';
  const fv=favs.map(i=>byId[i]).filter(Boolean),rc=rec.map(i=>byId[i]).filter(f=>f&&!favs.includes(f.id)).slice(0,5);
  let h=`<div class="quick"><a class="qa" href="#calc"><b>Calculadora</b><span>sueros, Na, K, Mg, P, Ca, insulina</span></a><a class="qa alt" href="#ind_guia"><b>Indicaciones por sistema</b><span>IAM, ACV, NAC, CAD, HDA…</span></a></div>`;
  if(fv.length)h+=`<h3 class="g">Favoritos</h3><div class="list">${fv.map(f=>item(f)).join('')}</div>`;
  if(rc.length)h+=`<h3 class="g">Vistos hace poco</h3><div class="list">${rc.map(f=>item(f)).join('')}</div>`;
- D.groups.forEach((g,i)=>{h+=`<h3 class="g">${esc(g)}</h3><div class="list">${D.fichas.filter(f=>f.g===i).map(f=>item(f)).join('')}</div>`});
- h+=`<p class="foot">No reemplaza el juicio clínico ni el protocolo local. Verifica siempre las dosis. Versión v5.3 · 26 de diciembre de 2026. Si usas la copia instalada, esta fecha te dice si está al día.</p>`;
+ D.groups.forEach((g,i)=>{h+=`<h3 class="g${g.startsWith('Pediatría')?' pedg':''}">${esc(g)}</h3><div class="list">${D.fichas.filter(f=>f.g===i).map(f=>item(f)).join('')}</div>`});
+ h+=`<p class="foot">No reemplaza el juicio clínico ni el protocolo local. Verifica siempre las dosis. Versión v5.6 · 26 de diciembre de 2026. Si usas la copia instalada, esta fecha te dice si está al día.</p>`;
  V.innerHTML=h;
 }
 function search(raw){
@@ -221,7 +233,7 @@ function ficha(f,anchor){
 }
 function panel(){
  const h=decodeURIComponent(location.hash.slice(1));
- $('pc').innerHTML=`<h4>Protocolos</h4><div class="chips">${D.quick.map(q=>`<a href="#${esc(q.a)}">${esc(q.t)}</a>`).join('')}</div><h4>Categorías</h4><div class="cats">${D.cats.map(c=>`<a href="#cat-${c.k}"${h==='cat-'+c.k?' class="on" aria-current="page"':''}><span>${esc(c.t)}</span><small>${c.ids.filter(i=>byId[i]).length}</small></a>`).join('')}</div><h4>Herramientas</h4><div class="cats"><a href="#calc"><span>Calculadora</span></a><a href="#ind_guia"><span>Indicaciones por sistema</span></a><a href="#"><span>Todas las fichas</span></a></div>`;
+ $('pc').innerHTML=`<h4>Protocolos</h4><div class="chips">${D.quick.map(q=>`<a href="#${esc(q.a)}">${esc(q.t)}</a>`).join('')}</div><h4>Categorías</h4><div class="cats">${D.cats.map(c=>`<a href="#cat-${c.k}" class="${c.ped?'pedc':''}${h==='cat-'+c.k?' on':''}"${h==='cat-'+c.k?' aria-current="page"':''}><span>${esc(c.t)}</span><small>${catN(c)}</small></a>`).join('')}</div><h4>Herramientas</h4><div class="cats"><a href="#calc"><span>Calculadora</span></a><a href="#ind_guia"><span>Indicaciones por sistema</span></a><a href="#"><span>Todas las fichas</span></a></div>`;
 }
 const isWide=()=>matchMedia('(min-width:1180px)').matches;
 function openP(o){if(isWide())o=false;$('pnl').classList.toggle('open',o);$('pov').classList.toggle('on',o);$('pb').setAttribute('aria-expanded',o)}
@@ -232,10 +244,14 @@ $('pnl').addEventListener('click',e=>{if(e.target.closest('a')){Q.value='';$('qx
 addEventListener('keydown',e=>{if(e.key==='Escape')openP(false)});
 const setHH=()=>document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
 addEventListener('resize',setHH);setHH();
+const catN=c=>c.subs?c.subs.reduce((n,x)=>n+x.ids.length,0):c.ids.filter(i=>byId[i]).length;
+function pitem(ref){const [id,a]=ref.split('#'),f=byId[id];if(!f)return '';return `<a class="it pedi" href="#${a||id}"><b>${esc(f.t.replace(/^Indicaciones · /,''))}</b><small>${a?'Sección pediátrica':esc(f.d)}</small></a>`}
 function cat(c){
  document.title=c.t+' · Manual v1';
- V.innerHTML=`<div class="fh"><h2>${esc(c.t)}</h2></div><div class="list">${c.ids.map(i=>byId[i]).filter(Boolean).map(f=>item(f)).join('')}</div>`;
- scrollTo(0,0);
+ let h=`<div class="fh"><h2>${esc(c.t)}</h2></div>`;
+ if(c.subs){h+=`<p class="foot" style="margin-top:0">Dosis pediátricas en mg/kg, con máximo por dosis. Revisa la concentración del jarabe.</p>`+c.subs.map(x=>`<h3 class="g pedg">${esc(x.t)}</h3><div class="list">${x.ids.map(pitem).join('')}</div>`).join('')}
+ else h+=`<div class="list">${c.ids.map(i=>byId[i]).filter(Boolean).map(f=>item(f)).join('')}</div>`;
+ V.innerHTML=h;scrollTo(0,0);
 }
 function route(){
  const h=decodeURIComponent(location.hash.slice(1));
