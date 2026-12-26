@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora EV de sala</title>
+<meta name="claude:search" content="Calculadora clínica para indicar sueros endovenosos en adultos: mantención por peso, bolos, velocidad en mL/h y gotas por minuto, infusiones en µg/kg/min, corrección de sodio, potasio, magnesio, fósforo y calcio, e insulina basal-bolo o en infusión. Genera la indicación lista para copiar, con la solución base, los aditivos, el volumen, el tiempo y los mL/h. Interfaz de pestañas en azul petróleo, pensada para el celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f9,#0d1a21);--card:light-dark(#ffffff,#152630);--ink:light-dark(#0f2530,#e4eef3);--mut:light-dark(#4d6470,#9db3bf);--pri:light-dark(#0b4f6c,#5bb3d6);--pri2:light-dark(#e3eff5,#1b3a4a);--line:light-dark(#cfdde5,#29424f);--warn:light-dark(#9a4d00,#ffb15c);--warnbg:light-dark(#fdf1e4,#3a2a17);--bad:light-dark(#b3261e,#ff7a70);--badbg:light-dark(#fbeaea,#3d1d1b);--ok:light-dark(#1f6f45,#6fd29c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--pri);color:#fff;padding:18px max(16px,4vw) 0}
+:root[data-theme=dark] header,:root:not([data-theme]) header{background:light-dark(#0b4f6c,#0b3447)}
+h1{font:700 clamp(26px,5vw,40px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 4px}
+header p{margin:0 0 12px;opacity:.85;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 14px;font-weight:600;font-size:15px;border-radius:10px 10px 0 0;opacity:.8}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:1100px;margin:0 auto;padding:16px max(16px,4vw) 40px}
+section{display:none}section.on{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){section.on{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font:600 19px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 10px;color:var(--pri)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:500}
+input,select{font:16px Inter,sans-serif;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input:focus,select:focus,button:focus{outline:3px solid var(--pri);outline-offset:1px}
+.chk{flex-direction:row;align-items:center;gap:8px;color:var(--ink);min-height:44px}
+.chk input{width:22px;height:22px;min-height:0}
+fieldset{border:0;padding:0;margin:12px 0 0}legend{font-size:14px;color:var(--mut);font-weight:600;margin-bottom:4px}
+.big{font:700 clamp(40px,9vw,64px)/1 "Inter Tight",Inter,sans-serif;color:var(--pri)}
+.big small{font-size:.38em;font-weight:600;color:var(--mut)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.kv div{background:var(--pri2);border-radius:10px;padding:8px 10px}
+.kv b{display:block;font-size:20px;font-family:"Inter Tight",Inter,sans-serif}
+.kv span{font-size:13px;color:var(--mut)}
+.rx{background:var(--bg);border:1px dashed var(--pri);border-radius:10px;padding:12px;font-weight:600;white-space:pre-wrap;margin:8px 0}
+button{font:600 15px Inter,sans-serif;background:var(--pri);color:var(--card);border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer}
+.al{border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
+.al.w{background:var(--warnbg);color:var(--warn)}.al.b{background:var(--badbg);color:var(--bad)}.al.i{background:var(--pri2)}
+.note{font-size:13px;color:var(--mut)}
+ul{padding-left:18px;margin:6px 0}
+footer{font-size:13px;color:var(--mut);max-width:1100px;margin:0 auto;padding:0 max(16px,4vw) 32px}
+</style>
+</head>
+<body>
+<header>
+<h1>Calculadora EV de sala</h1>
+<p>Adultos · complemento del Manual rápido de urgencias y sala · verifica siempre antes de indicar</p>
+<nav id="tabs">
+<a href="#mantencion">Mantención</a><a href="#bolos">Bolos</a><a href="#velocidad">Velocidad y goteo</a><a href="#infusiones">Infusiones</a><a href="#sodio">Sodio</a><a href="#potasio">Potasio</a><a href="#mgpca">Mg, P y Ca</a><a href="#insulina">Insulina</a>
+</nav>
+</header>
+<main>
+
+<section id="s-mantencion">
+<div class="card">
+<h2>Paciente</h2>
+<div class="g">
+<label>Peso (kg)<input id="m_peso" type="number" inputmode="decimal" value="70"></label>
+<label>Edad (años)<input id="m_edad" type="number" inputmode="numeric" value="58"></label>
+<label>Sexo<select id="m_sexo"><option value="M">Hombre</option><option value="F">Mujer</option></select></label>
+<label>Talla (cm, opcional)<input id="m_talla" type="number" inputmode="decimal" placeholder="para peso ideal"></label>
+<label>Na sérico (mEq/L)<input id="m_na" type="number" inputmode="decimal" value="139"></label>
+<label>K sérico (mEq/L)<input id="m_k" type="number" inputmode="decimal" value="4.1"></label>
+</div>
+<fieldset><legend>Reducen el volumen a 20–25 mL/kg (NICE)</legend>
+<div class="g">
+<label class="chk"><input id="m_ic" type="checkbox">IC</label>
+<label class="chk"><input id="m_erc" type="checkbox">ERC u oliguria</label>
+<label class="chk"><input id="m_fra" type="checkbox">Adulto mayor frágil</label>
+<label class="chk"><input id="m_des" type="checkbox">Desnutrición o riesgo de realimentación</label>
+</div></fieldset>
+<fieldset><legend>Ajustes</legend>
+<div class="g">
+<label>Aporte VO o enteral (mL/día)<input id="m_oral" type="number" inputmode="numeric" value="0"></label>
+<label>Pérdidas extra (mL/día)<input id="m_perd" type="number" inputmode="numeric" value="0"></label>
+<label>mL/kg/día (vacío = automático)<input id="m_mlkg" type="number" inputmode="decimal" placeholder="auto"></label>
+<label>K a aportar (mEq por litro)<input id="m_kl" type="number" inputmode="decimal" value="20"></label>
+<label>Solución base<select id="m_sol"><option value="sg">SG 5% + NaCl + KCl</option><option value="rl">Ringer lactato (+ KCl)</option><option value="sf">SF 0,9% (+ KCl)</option></select></label>
+<label>Duración (h)<input id="m_h" type="number" inputmode="numeric" value="24"></label>
+</div></fieldset>
+<p class="note">Valores de ejemplo cargados: cámbialos por los de tu paciente.</p>
+</div>
+<div class="card" id="m_out"></div>
+</section>
+
+<section id="s-bolos">
+<div class="card">
+<h2>Bolo o reanimación</h2>
+<div class="g">
+<label>Peso (kg)<input id="b_peso" type="number" inputmode="decimal" value="70"></label>
+<label>Escenario<select id="b_esc"><option value="hipo">Hipovolemia o hipoperfusión</option><option value="sep">Sepsis con hipoperfusión (30 mL/kg)</option></select></label>
+<label>Cristaloide<select id="b_sol"><option>Ringer lactato</option><option>SF 0,9%</option><option>Plasma-Lyte</option></select></label>
+</div>
+<fieldset><legend>Riesgo de sobrecarga</legend>
+<label class="chk"><input id="b_risk" type="checkbox">IC, ERC avanzada o adulto mayor frágil (bolos de 250 mL)</label></fieldset>
+</div>
+<div class="card" id="b_out"></div>
+</section>
+
+<section id="s-velocidad">
+<div class="card">
+<h2>Volumen y tiempo → mL/h y gotas</h2>
+<div class="g">
+<label>Solución<input id="v_sol" type="text" value="SF 0,9%"></label>
+<label>Volumen (mL)<input id="v_vol" type="number" inputmode="decimal" value="500"></label>
+<label>Aditivos (opcional)<input id="v_add" type="text" placeholder="ej. KCl 10% 10 mL"></label>
+<label>Horas<input id="v_h" type="number" inputmode="decimal" value="4"></label>
+<label>Minutos<input id="v_min" type="number" inputmode="numeric" value="0"></label>
+<label>Equipo<select id="v_eq"><option value="20">Macrogotero (20 gotas/mL)</option><option value="60">Microgotero (60 gotas/mL)</option><option value="15">Macrogotero (15 gotas/mL)</option></select></label>
+</div>
+</div>
+<div class="card" id="v_out"></div>
+<div class="card">
+<h2>Al revés: mL/h → duración</h2>
+<div class="g">
+<label>Volumen (mL)<input id="r_vol" type="number" inputmode="decimal" value="1000"></label>
+<label>Velocidad (mL/h)<input id="r_rate" type="number" inputmode="decimal" value="83"></label>
+</div>
+<div id="r_out" class="rx"></div>
+</div>
+</section>
+
+<section id="s-infusiones">
+<div class="card">
+<h2>Infusión continua</h2>
+<div class="g">
+<label>Preparación frecuente<select id="i_pre"></select></label>
+<label>Peso (kg)<input id="i_peso" type="number" inputmode="decimal" value="70"></label>
+<label>Cantidad de fármaco<input id="i_amt" type="number" inputmode="decimal"></label>
+<label>Unidad<select id="i_au"><option value="mg">mg</option><option value="mcg">µg</option><option value="U">U</option><option value="mEq">mEq</option></select></label>
+<label>Volumen total (mL)<input id="i_vol" type="number" inputmode="decimal"></label>
+<label>Calcular<select id="i_mode"><option value="d2r">Dosis → mL/h</option><option value="r2d">mL/h → dosis</option></select></label>
+<label>Dosis<input id="i_dose" type="number" inputmode="decimal"></label>
+<label>Unidad de dosis<select id="i_du"><option value="mcgkgmin">µg/kg/min</option><option value="mcgmin">µg/min</option><option value="mgh">mg/h</option><option value="mgkgh">mg/kg/h</option><option value="Uh">U/h</option><option value="mEqh">mEq/h</option></select></label>
+<label>Velocidad (mL/h)<input id="i_rate" type="number" inputmode="decimal"></label>
+</div>
+<p class="note">Las preparaciones son las habituales; usa la concentración de tu centro.</p>
+</div>
+<div class="card" id="i_out"></div>
+</section>
+
+<section id="s-sodio">
+<div class="card">
+<h2>Corrección de sodio (Adrogué-Madias)</h2>
+<div class="g">
+<label>Peso (kg)<input id="n_peso" type="number" inputmode="decimal" value="60"></label>
+<label>Edad (años)<input id="n_edad" type="number" inputmode="numeric" value="78"></label>
+<label>Sexo<select id="n_sexo"><option value="F">Mujer</option><option value="M">Hombre</option></select></label>
+<label>Na sérico (mEq/L)<input id="n_na" type="number" inputmode="decimal" value="118"></label>
+<label>Fluido<select id="n_flu"><option value="513">NaCl 3% (Na 513)</option><option value="154">SF 0,9% (Na 154)</option><option value="134">Ringer lactato (Na 130 + K 4)</option><option value="77">NaCl 0,45% (Na 77)</option><option value="0">SG 5% o agua libre (Na 0)</option></select></label>
+<label>K agregado al fluido (mEq/L)<input id="n_kadd" type="number" inputmode="decimal" value="0"></label>
+<label>Cambio buscado de Na (mEq/L, + sube / − baja)<input id="n_meta" type="number" inputmode="decimal" value="6"></label>
+<label>En cuántas horas<input id="n_h" type="number" inputmode="decimal" value="24"></label>
+</div>
+<fieldset><label class="chk"><input id="n_alto" type="checkbox">Alto riesgo de desmielinización (Na ≤105, hipoK, OH, desnutrición, daño hepático)</label></fieldset>
+</div>
+<div class="card" id="n_out"></div>
+</section>
+
+<section id="s-potasio">
+<div class="card">
+<h2>Potasio</h2>
+<div class="g">
+<label>K sérico (mEq/L)<input id="k_k" type="number" inputmode="decimal" value="2.8"></label>
+<label>Vía<select id="k_via"><option value="p">Periférica</option><option value="c">Central con monitor</option></select></label>
+</div>
+<fieldset><div class="g">
+<label class="chk"><input id="k_vo" type="checkbox" checked>Tolera la vía oral</label>
+<label class="chk"><input id="k_ecg" type="checkbox">Cambios en el ECG o arritmia</label>
+<label class="chk"><input id="k_erc" type="checkbox">ERC u oliguria</label>
+<label class="chk"><input id="k_mg" type="checkbox">Mg bajo o desconocido</label>
+<label class="chk"><input id="k_dig" type="checkbox">Usa digoxina</label>
+</div></fieldset>
+<p class="note">Con K &gt;5 muestra el manejo de la hiperkalemia.</p>
+</div>
+<div class="card" id="k_out"></div>
+</section>
+
+<section id="s-mgpca">
+<div class="card">
+<h2>Magnesio</h2>
+<div class="g">
+<label>Mg sérico (mg/dL)<input id="g_mg" type="number" inputmode="decimal" value="1.3"></label>
+<label class="chk"><input id="g_tdp" type="checkbox">Torsades o arritmia</label>
+<label class="chk"><input id="g_erc" type="checkbox">ERC (TFG &lt;30)</label>
+</div>
+<div id="g_mgout"></div>
+</div>
+<div class="card">
+<h2>Fósforo</h2>
+<div class="g">
+<label>P sérico (mg/dL)<input id="g_p" type="number" inputmode="decimal" value="1.4"></label>
+<label>Peso (kg)<input id="g_peso" type="number" inputmode="decimal" value="60"></label>
+<label>K sérico (mEq/L)<input id="g_k" type="number" inputmode="decimal" value="3.8"></label>
+</div>
+<div id="g_pout"></div>
+</div>
+<div class="card">
+<h2>Calcio</h2>
+<div class="g">
+<label>Ca total (mg/dL)<input id="g_ca" type="number" inputmode="decimal" value="13.8"></label>
+<label>Albúmina (g/dL)<input id="g_alb" type="number" inputmode="decimal" value="3.0"></label>
+<label>ClCr (mL/min; la calcitonina usa el peso de Fósforo)<input id="g_clcr" type="number" inputmode="decimal" value="55"></label>
+<label class="chk"><input id="g_sint" type="checkbox">Síntomas (tetania, convulsión, QT largo o delirium)</label>
+</div>
+<div id="g_caout"></div>
+</div>
+</section>
+
+<section id="s-insulina">
+<div class="card">
+<h2>Insulina en sala</h2>
+<div class="g">
+<label>Escenario<select id="u_esc"><option value="sala">Sala: basal-bolo</option><option value="cad">CAD o EHH: infusión EV</option></select></label>
+<label>Peso (kg)<input id="u_peso" type="number" inputmode="decimal" value="80"></label>
+<label>Edad (años)<input id="u_edad" type="number" inputmode="numeric" value="66"></label>
+<label>TFG (mL/min)<input id="u_tfg" type="number" inputmode="decimal" value="75"></label>
+<label>Glicemia actual (mg/dL)<input id="u_glu" type="number" inputmode="decimal" value="245"></label>
+<label>Alimentación<select id="u_ali"><option value="come">Come normal</option><option value="poco">Come poco o en ayuno</option></select></label>
+<label>Insulina total diaria en casa (U, opcional)<input id="u_casa" type="number" inputmode="decimal" placeholder="si usaba"></label>
+<label>Prednisona (mg/día, 0 si no)<input id="u_pred" type="number" inputmode="decimal" value="0"></label>
+<label>Basal<select id="u_bas"><option value="g">Glargina c/24 h</option><option value="n">NPH c/12 h</option></select></label>
+<label>K sérico (para CAD)<input id="u_k" type="number" inputmode="decimal" value="4.2"></label>
+<label>Cuadro (para CAD)<select id="u_cad"><option value="cad">CAD</option><option value="ehh">EHH sin cetonemia</option></select></label>
+</div>
+<p class="note">Valores de ejemplo cargados.</p>
+</div>
+<div class="card" id="u_out"></div>
+</section>
+</main>
+<footer>
+Fórmulas y fuentes: NICE CG174 (mantención 25–30 mL/kg/día; 20–25 en IC, ERC, frágiles o desnutridos; Na, K y Cl ~1 mmol/kg/día; glucosa 50–100 g/día) · Surviving Sepsis 2021 · Adrogué y Madias, NEJM 2000 · Guía europea de hiponatremia 2014. 1 g NaCl = 17,1 mEq Na · 1 g KCl = 13,4 mEq K · NaCl 10% y KCl 10% = 1 g por cada 10 mL. Es una herramienta de apoyo: no reemplaza el juicio clínico ni el protocolo local.
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const n=id=>{const v=parseFloat(String($(id).value).replace(',','.'));return isFinite(v)?v:NaN};
+const f=(x,d=0)=>isFinite(x)?x.toLocaleString('es-CL',{maximumFractionDigits:d,minimumFractionDigits:0}):'—';
+const r5=x=>Math.round(x*2)/2;
+const copyBtn=id=>`<button type="button" data-copy="${id}">Copiar indicación</button>`;
+const al=(t,c='w')=>`<div class="al ${c}">${t}</div>`;
+
+/* ---------- tabs ---------- */
+const views=['mantencion','bolos','velocidad','infusiones','sodio','potasio','mgpca','insulina'];
+function route(){const h=location.hash.slice(1);const v=views.includes(h)?h:'mantencion';
+ views.forEach(x=>{$('s-'+x).classList.toggle('on',x===v)});
+ document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v)||a.setAttribute('aria-current','page'));
+ document.querySelectorAll('#tabs a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
+addEventListener('hashchange',route);
+
+/* ---------- mantención ---------- */
+function pesoIdeal(sexo,talla){return (sexo==='M'?50:45.5)+0.91*(talla-152.4)}
+function mant(){
+ const peso=n('m_peso'),edad=n('m_edad'),talla=n('m_talla'),na=n('m_na'),k=n('m_k'),sexo=$('m_sexo').value;
+ const oral=n('m_oral')||0,perd=n('m_perd')||0,h=n('m_h')||24,kl=isFinite(n('m_kl'))?n('m_kl'):20,sol=$('m_sol').value;
+ const out=[];
+ if(!(peso>0)){$('m_out').innerHTML=al('Ingresa el peso.','i');return}
+ let pc=peso,pnote='peso real';
+ if(talla>0){const imc=peso/((talla/100)**2);if(imc>=30){const pi=pesoIdeal(sexo,talla);if(pi>0&&pi<peso){pc=pi;pnote=`peso ideal (IMC ${f(imc,1)})`}}}
+ const fac=$('m_ic').checked||$('m_erc').checked||$('m_fra').checked||$('m_des').checked;
+ const ov=n('m_mlkg');
+ const mlkg=isFinite(ov)&&ov>0?ov:(fac?20:25);
+ const full=pc*mlkg;
+ let vol=Math.max(0,full-oral+perd);
+ const frac=full>0?Math.min(1,Math.max(0,(full-oral)/full)):1;
+ const rate=vol/h;
+ const L=vol/1000;
+ let naT=0,kT=0,glu=0,txt='',perL='',naCl=0,kCl=0;
+ const kRate=k>5?0:kl;
+ if(sol==='sg'){
+  naCl=Math.round(pc*1*frac/17.1); kCl=Math.round(L*kRate/13.4);
+  naT=naCl*17.1;kT=kCl*13.4;glu=L*50;
+  txt=`SG 5% ${f(vol)} mL + NaCl 10% ${f(naCl*10)} mL (${naCl} g) + KCl 10% ${f(kCl*10)} mL (${kCl} g) EV a ${f(rate)} mL/h (en ${f(h)} h)`;
+  if(L>0){const gN=r5(naCl/L),gK=r5(kCl/L);perL=`Por matraz de 1.000 mL: SG 5% 1.000 mL + NaCl 10% ${f(gN*10)} mL (${f(gN,1)} g) + KCl 10% ${f(gK*10)} mL (${f(gK,1)} g) a ${f(rate)} mL/h · cada matraz dura ~${f(1000/rate,1)} h`}
+ } else {
+  const base=sol==='rl'?{nm:'Ringer lactato',na:130,k:4}:{nm:'SF 0,9%',na:154,k:0};
+  kCl=Math.max(0,Math.round(L*(kRate-base.k)/13.4));
+  naT=L*base.na;kT=L*base.k+kCl*13.4;glu=0;
+  txt=`${base.nm} ${f(vol)} mL${kCl?` + KCl 10% ${f(kCl*10)} mL (${kCl} g)`:''} EV a ${f(rate)} mL/h (en ${f(h)} h)`;
+  if(L>0){const gK=r5(kCl/L);perL=`Por matraz de 1.000 mL: ${base.nm} 1.000 mL${gK?` + KCl 10% ${f(gK*10)} mL (${f(gK,1)} g)`:''} a ${f(rate)} mL/h · cada matraz dura ~${f(1000/rate,1)} h`}
+ }
+ const kConc=L>0?kT/L:0,kH=h>0?kT/h:0,naConc=L>0?naT/L:0;
+ // alerts
+ if(vol===0)out.push(al('El aporte VO cubre la meta: no necesita suero de mantención.','i'));
+ if(isFinite(na)&&na<135)out.push(al(`Na ${f(na)}: evita sueros hipotónicos${sol==='sg'?` (esta mezcla tiene ~${f(naConc)} mEq/L de Na)`:''}. Prefiere SF 0,9% o RL y controla el Na. HipoNa sintomática → manual, Electrolitos.`,'b'));
+ if(isFinite(na)&&na>145)out.push(al(`Na ${f(na)}: hay déficit de agua libre. Usa la pestaña Sodio.`,'w'));
+ if(k>5)out.push(al(`K ${f(k,1)} &gt; 5: el cálculo no agrega K.`,'w'));
+ if(isFinite(k)&&k<3.5)out.push(al(`K ${f(k,1)} &lt; 3,5: corrige aparte (VO, o EV ≤10 mEq/h). Esto es solo mantención.`,'w'));
+ if(kConc>40.5)out.push(al(`K ${f(kConc)} mEq/L: supera los 40 mEq/L habituales por vía periférica.`,'b'));
+ if(kH>10)out.push(al(`K ${f(kH,1)} mEq/h: supera los 10 mEq/h por vía periférica.`,'b'));
+ if(vol>3000)out.push(al('Más de 3 L/día: revisa el peso usado y las pérdidas. En la mantención, rara vez se necesita más.','w'));
+ if(sol==='sg'&&glu<50&&vol>0)out.push(al(`Aporta solo ${f(glu)} g de glucosa (meta 50–100 g/día).`,'w'));
+ if(sol!=='sg'&&vol>0)out.push(al('Sin glucosa: si sigue en régimen cero por más de 24 h, considera agregarla (riesgo de cetosis por ayuno).','i'));
+ if($('m_des').checked)out.push(al('Riesgo de realimentación: tiamina antes de la glucosa y control de P, K y Mg c/12 h.','w'));
+ if(isFinite(edad)&&edad>=65&&!fac&&!(ov>0))out.push(al('Edad ≥65: si es frágil, marca el factor para usar 20 mL/kg.','i'));
+ $('m_out').innerHTML=`<h2>Resultado</h2>
+ <div class="big">${f(rate)} <small>mL/h</small></div>
+ <div class="kv">
+ <div><b>${f(vol)} mL</b><span>en ${f(h)} h (${f(mlkg,1)} mL/kg × ${f(pc,1)} kg, ${pnote})</span></div>
+ <div><b>${f(naT)} mEq</b><span>Na (meta ~${f(pc*frac)})</span></div>
+ <div><b>${f(kT)} mEq</b><span>K (${f(kConc)} mEq/L · ${f(kH,1)} mEq/h)</span></div>
+ <div><b>${f(glu)} g</b><span>glucosa</span></div>
+ <div><b>${f(rate/3)} gotas/min</b><span>macrogotero (20 gotas/mL)</span></div>
+ </div>
+ <div class="rx" id="m_rx">${txt}</div>${copyBtn('m_rx')}
+ ${perL?`<div class="rx" id="m_rx2">${perL}</div>${copyBtn('m_rx2')}`:''}
+ ${out.join('')}
+ <p class="note">Reponer las pérdidas en curso (diarrea, SNG, fístulas) aparte, con un fluido de composición similar. Suspender el suero en cuanto el paciente coma y beba.</p>`;
+}
+
+/* ---------- bolos ---------- */
+function bolos(){
+ const p=n('b_peso'),esc=$('b_esc').value,risk=$('b_risk').checked,sol=$('b_sol').value;
+ let html='<h2>Resultado</h2>';
+ if(esc==='hipo'){
+  const v=risk?250:500,t=risk?30:15,rate=v/(t/60);
+  html+=`<div class="big">${f(v)} <small>mL en ${t} min</small></div>
+  <div class="kv"><div><b>${f(rate)} mL/h</b><span>en bomba</span></div><div><b>${f(rate/3)} gotas/min</b><span>macrogotero</span></div><div><b>hasta ~2.000 mL</b><span>y luego reevaluar con un nivel de mayor complejidad (NICE)</span></div></div>
+  <div class="rx" id="b_rx">${sol} ${v} mL EV en ${t} min (${f(rate)} mL/h). Reevaluar PA, FC, llene capilar, conciencia, diuresis y crépitos después de cada bolo.</div>${copyBtn('b_rx')}`;
+ } else {
+  if(!(p>0)){$('b_out').innerHTML=al('Ingresa el peso.','i');return}
+  const v=Math.round(p*30/50)*50,rate=v/3;
+  html+=`<div class="big">${f(v)} <small>mL en 3 h</small></div>
+  <div class="kv"><div><b>${f(rate)} mL/h</b><span>si es continuo</span></div><div><b>${Math.ceil(v/500)} bolos</b><span>de 500 mL, reevaluando cada uno</span></div></div>
+  <div class="rx" id="b_rx">${sol} 30 mL/kg = ${f(v)} mL EV en las primeras 3 h, en bolos de 500 mL con reevaluación tras cada uno. Si la PAM sigue &lt;65: noradrenalina.</div>${copyBtn('b_rx')}`;
+  if(risk)html+=al('Con riesgo de sobrecarga: bolos de 250 mL y reevaluación más estrecha. Los 30 mL/kg son una recomendación débil (SSC 2021).','w');
+ }
+ $('b_out').innerHTML=html;
+}
+
+/* ---------- velocidad ---------- */
+function vel(){
+ const v=n('v_vol'),h=(n('v_h')||0)+(n('v_min')||0)/60,eq=+$('v_eq').value,sol=$('v_sol').value.trim()||'Suero',add=$('v_add').value.trim();
+ if(!(v>0&&h>0)){$('v_out').innerHTML=al('Ingresa el volumen y el tiempo.','i');return}
+ const rate=v/h,gt=rate*eq/60;
+ const tt=(n('v_h')||0)+' h'+((n('v_min')||0)?' '+n('v_min')+' min':'');
+ $('v_out').innerHTML=`<h2>Resultado</h2><div class="big">${f(rate)} <small>mL/h</small></div>
+ <div class="kv"><div><b>${f(gt)} gotas/min</b><span>con ${eq} gotas/mL</span></div><div><b>${f(gt/60*60/60,2)} gotas/s</b><span>para contar en 15 s: ${f(gt/4)}</span></div></div>
+ <div class="rx" id="v_rx">${sol} ${f(v)} mL${add?' + '+add.replace(/[<>&]/g,'') :''} EV, pasar en ${tt} (${f(rate)} mL/h · ${f(gt)} gotas/min)</div>${copyBtn('v_rx')}
+ <p class="note">Fórmula: mL/h = volumen ÷ horas · gotas/min = mL/h × gotas por mL ÷ 60 (con macrogotero de 20: mL/h ÷ 3).</p>`;
+ const rv=n('r_vol'),rr=n('r_rate');
+ $('r_out').textContent=rv>0&&rr>0?`${f(rv)} mL a ${f(rr)} mL/h dura ${f(rv/rr,1)} h (${Math.floor(rv/rr)} h ${Math.round((rv/rr%1)*60)} min).`:'Ingresa el volumen y la velocidad.';
+}
+
+/* ---------- infusiones ---------- */
+const PRE=[
+ {nm:'Personalizada',amt:'',au:'mg',vol:'',du:'mcgkgmin',dose:''},
+ {nm:'Noradrenalina 4 mg / 250 mL (16 µg/mL)',amt:4,au:'mg',vol:250,du:'mcgkgmin',dose:0.1,rng:'0,05–0,5 µg/kg/min'},
+ {nm:'Noradrenalina 8 mg / 250 mL (32 µg/mL)',amt:8,au:'mg',vol:250,du:'mcgkgmin',dose:0.1,rng:'0,05–0,5 µg/kg/min'},
+ {nm:'Nitroglicerina 50 mg / 250 mL (200 µg/mL)',amt:50,au:'mg',vol:250,du:'mcgmin',dose:10,rng:'5–200 µg/min'},
+ {nm:'Insulina cristalina 100 U / 100 mL (1 U/mL)',amt:100,au:'U',vol:100,du:'Uh',dose:7,rng:'CAD: 0,1 U/kg/h; luego 0,05'},
+ {nm:'Amiodarona 900 mg / 500 mL (1,8 mg/mL)',amt:900,au:'mg',vol:500,du:'mgh',dose:37.5,rng:'900 mg en 24 h (≈37,5 mg/h) tras la carga'},
+ {nm:'Midazolam 50 mg / 100 mL (0,5 mg/mL)',amt:50,au:'mg',vol:100,du:'mgh',dose:1,rng:'paliativa: 0,5–1 mg/h, titular'},
+ {nm:'Labetalol 200 mg / 200 mL (1 mg/mL)',amt:200,au:'mg',vol:200,du:'mgh',dose:60,rng:'1–2 mg/min (60–120 mg/h)'},
+ {nm:'KCl 20 mEq / 500 mL (40 mEq/L)',amt:20,au:'mEq',vol:500,du:'mEqh',dose:10,rng:'periférica ≤10 mEq/h y ≤40 mEq/L'}
+];
+$('i_pre').innerHTML=PRE.map((p,i)=>`<option value="${i}">${p.nm}</option>`).join('');
+function preset(){const p=PRE[+$('i_pre').value];if(!p||!p.amt)return;$('i_amt').value=p.amt;$('i_au').value=p.au;$('i_vol').value=p.vol;$('i_du').value=p.du;$('i_dose').value=p.dose;inf()}
+function inf(){
+ const peso=n('i_peso'),amt=n('i_amt'),au=$('i_au').value,vol=n('i_vol'),du=$('i_du').value,mode=$('i_mode').value;
+ const p=PRE[+$('i_pre').value];
+ const kind={mg:'m',mcg:'m',U:'U',mEq:'E'}[au],dkind={mcgkgmin:'m',mcgmin:'m',mgh:'m',mgkgh:'m',Uh:'U',mEqh:'E'}[du];
+ if(!(amt>0&&vol>0)){$('i_out').innerHTML=al('Ingresa la cantidad de fármaco y el volumen, o elige una preparación.','i');return}
+ if(kind!==dkind){$('i_out').innerHTML=al('La unidad de la dosis no corresponde a la del fármaco (masa, U o mEq).','b');return}
+ const conc=au==='mg'?amt*1000/vol:amt/vol; // µg/mL, U/mL o mEq/mL
+ const needW=du==='mcgkgmin'||du==='mgkgh';
+ if(needW&&!(peso>0)){$('i_out').innerHTML=al('Ingresa el peso.','i');return}
+ const toH={mcgkgmin:d=>d*peso*60,mcgmin:d=>d*60,mgh:d=>d*1000,mgkgh:d=>d*peso*1000,Uh:d=>d,mEqh:d=>d};
+ const fromH={mcgkgmin:x=>x/(peso*60),mcgmin:x=>x/60,mgh:x=>x/1000,mgkgh:x=>x/(peso*1000),Uh:x=>x,mEqh:x=>x};
+ const lab={mcgkgmin:'µg/kg/min',mcgmin:'µg/min',mgh:'mg/h',mgkgh:'mg/kg/h',Uh:'U/h',mEqh:'mEq/h'}[du];
+ const cu=au==='U'?'U/mL':au==='mEq'?'mEq/mL':'µg/mL';
+ let rate,dose;
+ if(mode==='d2r'){dose=n('i_dose');if(!(dose>=0)){$('i_out').innerHTML=al('Ingresa la dosis.','i');return}rate=toH[du](dose)/conc}
+ else{rate=n('i_rate');if(!(rate>=0)){$('i_out').innerHTML=al('Ingresa la velocidad en mL/h.','i');return}dose=fromH[du](rate*conc)}
+ let extra='';
+ if(au==='mEq'){const c=amt/vol*1000;if(c>40.5)extra+=al(`Concentración de ${f(c)} mEq/L: supera los 40 mEq/L por vía periférica.`,'b');if(dose>10)extra+=al('Más de 10 mEq/h: solo por CVC y con monitor.','b')}
+ const rx=`${p&&p.amt?p.nm.split(' (')[0]:`${f(amt,2)} ${au==='mcg'?'µg':au} en ${f(vol)} mL`} EV en BIC a ${f(rate,1)} mL/h (= ${f(dose,3)} ${lab}${needW?`, peso ${f(peso,1)} kg`:''})`;
+ $('i_out').innerHTML=`<h2>Resultado</h2>
+ <div class="big">${mode==='d2r'?f(rate,1)+' <small>mL/h</small>':f(dose,3)+' <small>'+lab+'</small>'}</div>
+ <div class="kv"><div><b>${f(conc,2)} ${cu}</b><span>concentración</span></div>${p&&p.rng?`<div><b>${p.rng}</b><span>rango habitual</span></div>`:''}</div>
+ <div class="rx" id="i_rx">${rx}</div>${copyBtn('i_rx')}${extra}
+ <p class="note">Fórmula: mL/h = (dosis por hora) ÷ concentración. Para µg/kg/min: dosis × peso × 60 ÷ (µg/mL).</p>`;
+}
+
+/* ---------- sodio ---------- */
+function sodio(){
+ const peso=n('n_peso'),edad=n('n_edad'),sexo=$('n_sexo').value,na=n('n_na'),flu=+$('n_flu').value,kadd=n('n_kadd')||0,meta=n('n_meta'),h=n('n_h'),alto=$('n_alto').checked;
+ if(!(peso>0&&na>0)){$('n_out').innerHTML=al('Ingresa el peso y el Na.','i');return}
+ const old=edad>=65;const fac=sexo==='M'?(old?0.5:0.6):(old?0.45:0.5);
+ const act=peso*fac;
+ const d1=(flu+kadd-na)/(act+1);
+ const names={513:'NaCl 3%',154:'SF 0,9%',134:'Ringer lactato',77:'NaCl 0,45%',0:'SG 5%'};
+ let html=`<h2>Resultado</h2><div class="kv"><div><b>${f(act,1)} L</b><span>agua corporal total (${f(fac,2)} × peso)</span></div><div><b>${d1>0?'+':''}${f(d1,1)} mEq/L</b><span>cambio de Na por cada litro de ${names[flu]}</span></div></div>`;
+ if(isFinite(meta)&&meta!==0&&d1!==0&&Math.sign(meta)===Math.sign(d1)){
+  const Lt=meta/d1,ml=Lt*1000,rate=h>0?ml/h:NaN;
+  html+=`<div class="big">${f(rate)} <small>mL/h</small></div><div class="kv"><div><b>${f(ml)} mL</b><span>para ${meta>0?'+':''}${f(meta,1)} mEq/L en ${f(h)} h</span></div></div>
+  <div class="rx" id="n_rx">${names[flu]}${kadd?` + KCl ${f(kadd)} mEq/L`:''} ${f(ml)} mL EV a ${f(rate)} mL/h (en ${f(h)} h). Meta: Na ${f(na+meta,1)} mEq/L. Control de Na c/${flu===513?'2':'4'}–${flu===513?'4':'6'} h.</div>${copyBtn('n_rx')}`;
+ } else if(isFinite(meta)&&meta!==0) html+=al('Ese fluido no mueve el Na en la dirección buscada.','b');
+ if(na<135){
+  const lim=alto?8:10;
+  if(meta>lim)html+=al(`Supera el límite de ${lim} mEq/L en 24 h${alto?' (alto riesgo)':''}.`,'b');
+  html+=al(`<b>Síntomas graves:</b> NaCl 3% 150 mL EV en 20 min; repetir hasta 2 veces hasta +5 mEq/L. Preparación: NaCl 10% 150 mL + agua bidestilada 350 mL = 500 mL al 3%.`,'i');
+  html+=al('Si se corrige de más: SG 5% ± desmopresina 2 µg EV, con especialista. La fórmula no considera la diuresis acuosa (sube más de lo calculado al apagarse la ADH).','w');
+ }
+ if(na>145){
+  const def=act*(na/140-1);
+  html+=`<div class="kv"><div><b>${f(def,1)} L</b><span>déficit de agua libre</span></div><div><b>+1–1,5 L/día</b><span>pérdidas insensibles a sumar</span></div></div>`;
+  if(meta<-12)html+=al('Más de 12 mEq/L en 24 h en hipernatremia crónica: corrige más lento.','w');
+  html+=al('Preferir agua VO o por SNG; si es EV, SG 5% (controlar la glicemia).','i');
+ }
+ $('n_out').innerHTML=html;
+}
+
+
+/* ---------- potasio ---------- */
+function potasio(){
+ const k=n('k_k'),via=$('k_via').value,vo=$('k_vo').checked,ecg=$('k_ecg').checked,erc=$('k_erc').checked,mg=$('k_mg').checked,dig=$('k_dig').checked;
+ if(!(k>0)){$('k_out').innerHTML=al('Ingresa el K.','i');return}
+ let h='<h2>Resultado</h2>';
+ if(k>5){
+  const sev=k>=6.5||ecg?'grave':k>=6?'moderada':'leve';
+  h+=`<div class="big">HiperK ${sev}</div>`;
+  const L=[];
+  if(ecg)L.push('Gluconato de calcio 10% 30 mL EV en 10 min (repetir si persisten los cambios en el ECG a los 5–10 min)');
+  if(sev!=='leve'){L.push('Insulina cristalina 10 U + SG 10% 250 mL EV en 15 min');L.push('Si la glicemia previa es &lt;126 mg/dL: SG 10% a 50 mL/h por 5 h');L.push('Salbutamol 10–20 mg NBZ (4–8 ampollas de 2,5 mg)');L.push('HGT a los 0, 30, 60, 90, 120, 180, 240, 300 y 360 min');}
+  L.push('SZC 10 g VO c/8 h (hasta 72 h) o patiromer 8,4 g/día; furosemida 40–80 mg EV si hay volemia y diuresis');
+  L.push('Suspender IECA/ARA II, ARM, AINE, cotrimoxazol y suplementos de K');
+  L.push(sev==='leve'?'Control de K en 6–24 h; dieta pobre en K':'Monitor ECG continuo; K a las 1, 2, 4, 6 y 24 h');
+  L.push('Avisar si: K &gt;6,5 persistente, cambios en el ECG, oliguria (diálisis)');
+  h+=`<div class="rx" id="k_rx">${L.map((x,i)=>`${i+1}. ${x}`).join('\n')}</div>${copyBtn('k_rx')}`;
+  h+=al('Descartar pseudohiperkalemia (hemólisis), pero sin retrasar el tratamiento si el ECG está alterado.','i');
+  $('k_out').innerHTML=h;return;
+ }
+ if(k>=3.5){h+=`<div class="big">K ${f(k,1)}</div>`+al('No requiere corrección. Si es la mantención, aporta 20 mEq por litro de suero (pestaña Mantención).','i');$('k_out').innerHTML=h;return}
+ const sev=k<2.5||ecg?'grave':k<3?'moderada':'leve';
+ let tot=sev==='leve'?40:sev==='moderada'?60:80; if(erc)tot=Math.round(tot/2/10)*10;
+ const ev=!vo||sev==='grave';
+ const L=[];
+ if(mg)L.push('Sulfato de magnesio 2 g EV en 100 mL de SF en 1 h (la hipoK no se corrige sin Mg)');
+ if(!ev){
+  const dose=tot>=60?20:20,veces=Math.round(tot/dose);
+  L.push(`KCl VO 20 mEq c/${veces>=3?8:12} h (${tot} mEq/día), con alimentos y según la presentación disponible`);
+  L.push(`Control de K en 24 h${erc?' (ERC: control en 12 h)':''}`);
+ } else {
+  const cMax=via==='p'?40:200, hMax=via==='p'?10:20;
+  const bolsa=via==='p'?{vol:1000,meq:40}:{vol:100,meq:20};
+  const g=bolsa.meq/13.4, rate=hMax/(bolsa.meq/bolsa.vol);
+  const ndos=Math.ceil(Math.min(tot,via==='p'?40:60)/bolsa.meq);
+  if(via==='p'){
+   L.push(`SF 0,9% 1.000 mL + KCl 10% 30 mL (3 g = 40 mEq) EV a ${f(Math.min(rate,250))} mL/h${rate>250?'':' (10 mEq/h, en 4 h)'}`);
+   L.push('Alternativa con menos volumen: SF 0,9% 500 mL + KCl 10% 15 mL (1,5 g = 20 mEq) a 250 mL/h (10 mEq/h, en 2 h)');
+  } else {
+   L.push(`KCl 20 mEq (KCl 10% 15 mL) en 100 mL de SF EV por CVC a 100 mL/h (20 mEq/h), con monitor ECG; repetir hasta ${ndos} veces según control`);
+  }
+  if(vo)L.push(`Agregar KCl VO 20 mEq c/8–12 h si tolera`);
+  L.push(`Control de K al completar 40–60 mEq EV (o a las 4–6 h)${erc?'; en ERC, cada 20 mEq':''}`);
+  L.push('Diluir en SF, no en SG');
+ }
+ L.push(dig?'Avisar si: K &lt;3,0 (usa digoxina), arritmia o cambios en el ECG':'Avisar si: K &lt;3,0 en el control, arritmia, debilidad');
+ h+=`<div class="big">HipoK ${sev} <small>~${tot} mEq iniciales</small></div>
+ <div class="rx" id="k_rx">${L.map((x,i)=>`${i+1}. ${x}`).join('\n')}</div>${copyBtn('k_rx')}`;
+ if(ev)h+=al(via==='p'?'Vía periférica: ≤10 mEq/h y ≤40 mEq/L (duele y produce flebitis).':'Vía central: hasta 20 mEq/h solo con monitor ECG continuo, en UCI o intermedio.','w');
+ h+=`<p class="note">Estimación grosera: 10 mEq suben el K ~0,1 mEq/L, con gran variabilidad (bajo 3, el déficit es mayor). 1 g de KCl = 13,4 mEq · KCl 10% = 1 g por cada 10 mL.</p>`;
+ $('k_out').innerHTML=h;
+}
+
+/* ---------- Mg, P, Ca ---------- */
+function mgpca(){
+ const mg=n('g_mg'),tdp=$('g_tdp').checked,erc=$('g_erc').checked;
+ let h='';
+ if(mg>0){
+  if(tdp)h=`<div class="rx" id="g_rx1">1. Sulfato de magnesio 2 g EV en 2 min (torsades), luego 2 g en 100 mL de SF en 1 h\n2. Monitor ECG; control de Mg en 6 h${erc?'\n3. ERC: vigilar reflejos y FR (hipermagnesemia)':''}</div>${copyBtn('g_rx1')}`;
+  else if(mg<1.0)h=`<div class="rx" id="g_rx1">1. Sulfato de magnesio ${erc?'1–2':'2'} g EV en 100 mL de SF en 1 h; repetir c/6–12 h hasta ${erc?'2–3':'4–6'} g en 24 h\n2. Control de Mg a las 12–24 h${erc?'\n3. ERC: reducir dosis un 50%, vigilar reflejos y FR':''}</div>${copyBtn('g_rx1')}`;
+  else if(mg<1.7)h=`<div class="rx" id="g_rx1">1. Sulfato de magnesio 1–2 g EV en 100 mL de SF en 1 h, o Mg VO (por ejemplo, óxido de Mg 400 mg c/12 h) si es asintomático\n2. Control de Mg en 24–48 h</div>${copyBtn('g_rx1')}`;
+  else if(mg>2.6)h=al('Mg alto: suspender los aportes de Mg (laxantes, antiácidos). Si hay síntomas: gluconato de calcio 10% 10–20 mL EV; diálisis en ERC.','w');
+  else h=al('Mg normal (1,7–2,4 mg/dL aprox.).','i');
+ }
+ $('g_mgout').innerHTML=h;
+ const p=n('g_p'),pe=n('g_peso'),kk=n('g_k');
+ let hp='';
+ if(p>0&&pe>0){
+  let mmolkg=p<1.6?0.64:p<2.3?0.32:p<=3.0?0.16:0;
+  if(mmolkg===0)hp=al('P ≥3 mg/dL: no requiere reposición EV.','i');
+  else{
+   let mm=Math.min(50,Math.round(pe*mmolkg)); if(erc)mm=Math.round(mm/2);
+   const L=[];
+   if(kk<4){
+    const kp=Math.min(mm,15), np=mm-kp;
+    L.push(`Fosfato de potasio ${kp} mmol de P (aporta ~${f(kp*1.47)} mEq de K) en 500 mL de SF EV en 6 h (vía periférica: ~${f(kp*1.47*2)} mEq/L de K)`);
+    if(np>0)L.push(`Fosfato de sodio ${np} mmol de P en 250 mL de SF EV en 6 h, por otra vía o a continuación`);
+   } else L.push(`Fosfato de sodio ${mm} mmol de P en 250 mL de SF EV en 6 h`);
+   L.push('Control de P, Ca, K y creatinina a las 6–12 h');
+   if(p>=2.3)L.push('Con P 2,3–3,0 asintomático y vía oral disponible, preferir fosfato VO');
+   if(erc)L.push('ERC: dosis reducida a la mitad; controlar antes de repetir');
+   hp=`<div class="rx" id="g_rx2">${L.map((x,i)=>`${i+1}. ${x}`).join('\n')}</div>${copyBtn('g_rx2')}`;
+   hp+=al('Revisa la composición de la ampolla de tu centro (mmol de P y mEq de K o Na por mL) antes de indicar los mL. Tope usado: 50 mmol por dosis.','w');
+   if(p<1)hp+=al('P &lt;1 mg/dL: riesgo de falla respiratoria, hemólisis y rabdomiólisis. Piensa en realimentación (tiamina y aporte calórico lento).','w');
+  }
+  hp+=`<p class="note">Dosis graduada por peso: P 2,3–3,0 → 0,16 mmol/kg · 1,6–2,2 → 0,32 · &lt;1,6 → 0,64, en 4–6 h (Kraft 2005).</p>`;
+ }
+ $('g_pout').innerHTML=hp;
+ const ca=n('g_ca'),alb=n('g_alb'),cl=n('g_clcr'),sint=$('g_sint').checked;
+ let hc='';
+ if(ca>0){
+  const cc=alb>0?ca+0.8*(4-alb):ca;
+  hc=`<div class="kv"><div><b>${f(cc,1)} mg/dL</b><span>Ca corregido por albúmina</span></div></div>`;
+  if(cc<8.5){
+   hc+= (sint||cc<7.5)?`<div class="rx" id="g_rx3">1. Gluconato de calcio 10% 20 mL en 100 mL de SG 5% EV en 10 min\n2. Luego gluconato de calcio 10% 100 mL en SG 5% 1.000 mL a 50 mL/h (≈0,5–1,5 mg/kg/h de Ca elemental), ajustar según el Ca\n3. Corregir el Mg; Ca iónico c/4–6 h\n4. Monitor ECG si usa digoxina</div>${copyBtn('g_rx3')}`:al('Hipocalcemia leve asintomática: confirma con el Ca iónico. Calcio VO 1–2 g/día de Ca elemental + vitamina D; corregir el Mg.','i');
+  } else if(cc>10.5){
+   let zol=cl>=60?'4 mg':cl>=50?'3,5 mg':cl>=40?'3,3 mg':cl>=30?'3 mg':null;
+   if(cc>=12||sint){
+    hc+=`<div class="rx" id="g_rx3">1. SF 0,9% a 200–300 mL/h (meta de diuresis 100–150 mL/h), ajustar en IC o ERC\n2. Calcitonina ${f(Math.round((n('g_peso')||60)*4))} UI (4 UI/kg) SC c/12 h por 48 h\n3. ${zol?`Ácido zoledrónico ${zol} EV en 100 mL de SF en 15 min (dosis ajustada al ClCr)`:'ClCr &lt;30: evitar zoledronato → denosumab 120 mg SC'}\n4. Suspender tiazidas, litio, calcio y vitamina D\n5. Ca, creatinina, P y Mg c/12–24 h. Pedir PTH, PTHrP y vitamina D</div>${copyBtn('g_rx3')}`;
+    if(cc>=14)hc+=al('Ca ≥14 mg/dL: hipercalcemia grave. Monitorizar y considerar diálisis si hay falla renal.','b');
+   } else hc+=al('Hipercalcemia leve: hidratación VO, suspender los fármacos que la producen y estudiar con PTH.','i');
+  } else hc+=al('Ca corregido normal (8,5–10,5).','i');
+ }
+ $('g_caout').innerHTML=hc;
+}
+
+/* ---------- insulina ---------- */
+function insulina(){
+ const esc=$('u_esc').value,p=n('u_peso'),edad=n('u_edad'),tfg=n('u_tfg'),glu=n('u_glu'),ali=$('u_ali').value,casa=n('u_casa'),pred=n('u_pred')||0,bas=$('u_bas').value,k=n('u_k'),cad=$('u_cad').value;
+ if(!(p>0)){$('u_out').innerHTML=al('Ingresa el peso.','i');return}
+ let h='<h2>Resultado</h2>';
+ if(esc==='cad'){
+  const rate0=cad==='cad'?0.1:0.05, L=[];
+  if(k<3.5){L.push('NO iniciar insulina todavía');L.push('KCl 10 mEq/h EV (por ejemplo, KCl 20 mEq en SF 500 mL a 250 mL/h) hasta K &gt;3,5');}
+  L.push(`Insulina cristalina 100 U en 100 mL de SF (1 U/mL) a ${f(p*rate0,1)} mL/h (${rate0} U/kg/h)${k<3.5?', cuando K &gt;3,5':''}`);
+  L.push(`Con glicemia &lt;${cad==='cad'?250:300} mg/dL: bajar a ${f(p*0.05,1)} mL/h (0,05 U/kg/h) y agregar SG 5–10% a 150–250 mL/h; meta ${cad==='cad'?'150–200':'250–300'} mg/dL`);
+  L.push(isFinite(k)?(k>5?'K &gt;5: sin K en los sueros; control a las 2 h':'K 3,5–5: KCl 20–30 mEq por litro de suero'):'Pedir K antes de iniciar la insulina');
+  L.push('HGT c/1 h; ELP, gases venosos y β-OHB c/2–4 h');
+  L.push(`Al resolverse: glargina ${f(Math.round(p*0.2))} U SC (0,15–0,3 U/kg) y superponer 1–2 h antes de suspender la infusión`);
+  if(cad==='ehh')L.push('EHH: la glicemia no debe bajar más de 90–120 mg/dL/h ni el Na más de 10 mEq/L en 24 h');
+  h+=`<div class="big">${k<3.5?'Primero K':f(p*rate0,1)+' <small>mL/h (1 U/mL)</small>'}</div><div class="rx" id="u_rx">${L.map((x,i)=>`${i+1}. ${x}`).join('\n')}</div>${copyBtn('u_rx')}`;
+  h+=al('Fluidos: SF 0,9% o RL 1.000 mL en la 1.ª hora y luego 250–500 mL/h (ver Bolos y el manual, sección Glicemia).','i');
+  $('u_out').innerHTML=h;return;
+ }
+ const riesgo=(edad>=70)||(tfg>0&&tfg<60)||p<50;
+ const fk=riesgo?0.25:(glu>200?0.5:0.4);
+ let tdd=casa>0?casa*0.8:p*fk;
+ const sens=(riesgo||ali==='poco')?'s':(pred>=20||p>=100?'r':'h');
+ const tab={h:[4,6,8,10,12,14,16],s:[2,4,6,8,10,12,14],r:[6,8,10,12,14,16,18]}[sens];
+ const rng=['141–180','181–220','221–260','261–300','301–350','351–400','&gt;400'];
+ const L=[];
+ if(ali==='come'){
+  const b=Math.round(tdd/2),pr=Math.max(1,Math.round(tdd/2/3));
+  L.push(bas==='g'?`Insulina glargina ${b} U SC c/24 h (misma hora)`:`Insulina NPH ${Math.round(b*2/3)} U SC antes del desayuno y ${Math.round(b/3)} U SC antes de la cena`);
+  L.push(`Insulina rápida o ultrarrápida ${pr} U SC antes de desayuno, almuerzo y cena (omitir si no come)`);
+  L.push('Corrección preprandial con el esquema de abajo, sumada a la dosis prandial');
+  L.push('HGT antes de cada comida y al acostarse');
+ } else {
+  const b=Math.round(p*(riesgo?0.1:0.15));
+  L.push(bas==='g'?`Insulina glargina ${b} U SC c/24 h`:`Insulina NPH ${Math.round(b/2)} U SC c/12 h`);
+  L.push('Corrección c/6 h (ayuno) o antes de las comidas con el esquema de abajo');
+  L.push('HGT c/6 h (ayuno) o preprandial');
+ }
+ if(pred>0){const nph=Math.min(0.4,0.1*pred/10)*p;L.push(`Por la prednisona (${f(pred)} mg/día): NPH ${Math.round(nph)} U SC en la mañana, junto con la prednisona (0,1 U/kg por cada 10 mg; máx. 0,4 U/kg). Bajarla al bajar el corticoide`);}
+ L.push('Hipoglicemia &lt;70: 15–20 g de glucosa VO y repetir HGT a los 15 min; si no hay vía oral: SG 30% 80 mL EV o glucagón 1 mg IM. Revisar las dosis del día');
+ L.push('Suspender iSGLT2 y sulfonilureas; metformina según la estabilidad y la TFG');
+ h+=`<div class="kv"><div><b>${f(tdd)} U/día</b><span>dosis total estimada (${casa>0?'80% de su dosis en casa':f(fk,2)+' U/kg'})</span></div><div><b>${sens==='s'?'Sensible':sens==='r'?'Resistente':'Habitual'}</b><span>esquema de corrección</span></div></div>
+ <div class="rx" id="u_rx">${L.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nCorrección (U de rápida):\n${rng.map((r,i)=>`${r} mg/dL: ${tab[i]} U${i===6?' y avisar':''}`).join('\n')}</div>${copyBtn('u_rx')}`;
+ if(riesgo)h+=al('≥70 años, TFG &lt;60 o peso &lt;50 kg: se usó una dosis baja (0,25 U/kg) y el esquema sensible.','i');
+ h+=al('Meta: 140–180 mg/dL. Ajustar cada día: si hay ≥2 valores &gt;180 en el mismo horario, subir la dosis responsable un 10–20%; si hay cualquier valor &lt;70, bajarla un 10–20%.','i');
+ $('u_out').innerHTML=h;
+}
+
+/* ---------- wiring ---------- */
+const run=()=>{for(const fn of [mant,bolos,vel,inf,sodio,potasio,mgpca,insulina]){try{fn()}catch(e){console.error(fn.name,e)}}};
+document.addEventListener('input',run);document.addEventListener('change',e=>{if(e.target.id==='i_pre')preset();run()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;const t=$(b.dataset.copy).textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copiado ✓'}catch{const r=document.createRange();r.selectNodeContents($(b.dataset.copy));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Texto seleccionado: copia con el menú'}setTimeout(()=>b.textContent='Copiar indicación',2000)});
+$('i_pre').value='1';
+route();preset();run();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
