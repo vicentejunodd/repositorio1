@@ -166,7 +166,7 @@ function home(){
  if(fv.length)h+=`<h3 class="g">Favoritos</h3><div class="list">${fv.map(f=>item(f)).join('')}</div>`;
  if(rc.length)h+=`<h3 class="g">Vistos hace poco</h3><div class="list">${rc.map(f=>item(f)).join('')}</div>`;
  D.groups.forEach((g,i)=>{h+=`<h3 class="g${g.startsWith('Pediatría')?' pedg':''}">${esc(g)}</h3><div class="list">${D.fichas.filter(f=>f.g===i).map(f=>item(f)).join('')}</div>`});
- h+=`<p class="foot">No reemplaza el juicio clínico ni el protocolo local. Verifica siempre las dosis. Versión v5.6 · 26 de diciembre de 2026. Si usas la copia instalada, esta fecha te dice si está al día.</p>`;
+ h+=`<p class="foot">No reemplaza el juicio clínico ni el protocolo local. Verifica siempre las dosis. Versión v5.7 · 26 de diciembre de 2026. Si usas la copia instalada, esta fecha te dice si está al día.</p>`;
  V.innerHTML=h;
 }
 function search(raw){
