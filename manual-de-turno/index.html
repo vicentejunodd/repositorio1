@@ -127,6 +127,11 @@ mark{background:#ffe08a;color:#14212a;border-radius:3px}
 @media(prefers-reduced-motion:reduce){#pnl{transition:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:10px 0}.figs.ancho{grid-template-columns:1fr}.figs figure{margin:0;border:1px solid #ddd;border-radius:8px;overflow:hidden;background:#fff;break-inside:avoid}.figs img{width:100%;height:auto;display:block;background:#000}.figs figcaption{padding:8px 10px;font-size:.88em;line-height:1.35}.figs .cred{display:block;color:#777;font-size:.85em;margin-top:4px}.small{font-size:.85em;color:#666}
+.sbox .scope{position:absolute;left:8px;top:50%;transform:translateY(-50%);border:0;border-radius:999px;padding:4px 10px;font:600 13px/1.2 inherit;color:#fff;background:#a8322d;cursor:pointer;white-space:nowrap}
+.sbox .scope.sala{background:#7a5230}
+.sbox.scoped #q{padding-left:var(--scw,120px)}
+.sbox.scoped.urg #q{box-shadow:inset 0 0 0 2px #a8322d}.sbox.scoped.sala #q{box-shadow:inset 0 0 0 2px #7a5230}
+.other{display:block;margin:12px 0;padding:12px 14px;border:1px dashed currentColor;border-radius:10px;text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -137,7 +142,8 @@ mark{background:#ffe08a;color:#14212a;border-radius:3px}
   <a class="hb" href="#calc">Calculadora</a>
   <button class="hb" id="pb" type="button" aria-controls="pnl" aria-expanded="false" aria-label="Accesos rápidos y categorías" style="font-size:20px;min-width:44px;justify-content:center">☰</button>
  </div>
- <div class="sbox">
+ <div class="sbox" id="sb">
+  <button id="scope" class="scope" type="button" hidden aria-label="Buscar en todo el manual"></button>
   <input id="q" type="search" placeholder="Buscar: hiperK, ceftriaxona, delirium, KCl…" autocomplete="off" enterkeyhint="search" aria-label="Buscar en el manual">
   <button id="qx" aria-label="Borrar búsqueda" hidden>×</button>
  </div>
@@ -153,7 +159,8 @@ mark{background:#ffe08a;color:#14212a;border-radius:3px}
 {
 const $=i=>document.getElementById(i);
 const V=$('v'),Q=$('q');
-let D=null,byId={},favs=[],rec=[];
+let D=null,byId={},favs=[],rec=[],AR=null,AS={};
+const ss={get(){try{return sessionStorage.getItem('mt-area')}catch(e){return null}},set(v){try{v?sessionStorage.setItem('mt-area',v):sessionStorage.removeItem('mt-area')}catch(e){}}};
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 favs=ls.get('mt-favs',[]);rec=ls.get('mt-rec',[]);
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/₂/g,'2');
@@ -170,14 +177,21 @@ function home(){
  if(fv.length)h+=`<h3 class="g">Favoritos</h3><div class="list">${fv.map(f=>item(f)).join('')}</div>`;
  if(rc.length)h+=`<h3 class="g">Vistos hace poco</h3><div class="list">${rc.map(f=>item(f)).join('')}</div>`;
  D.groups.forEach((g,i)=>{h+=`<h3 class="g${g.startsWith('Pediatría')?' pedg':''}">${esc(g)}</h3><div class="list">${D.fichas.filter(f=>f.g===i).map(f=>item(f)).join('')}</div>`});
- h+=`<p class="foot">No reemplaza el juicio clínico ni el protocolo local. Verifica siempre las dosis. Versión v5.13 · 29 de diciembre de 2026. Si usas la copia instalada, esta fecha te dice si está al día.</p>`;
+ h+=`<p class="foot">No reemplaza el juicio clínico ni el protocolo local. Verifica siempre las dosis. Versión v5.14 · 29 de diciembre de 2026. Si usas la copia instalada, esta fecha te dice si está al día.</p>`;
  V.innerHTML=h;
 }
-function search(raw){
- const q=norm(raw.trim());if(!q){home();return}
- const terms=q.split(/\s+/).filter(Boolean);
+function setArea(k){
+ AR=k&&AS[k]?k:null;ss.set(AR);
+ const a=AR&&D.areas.find(x=>x.k===AR),b=$('scope'),sb=$('sb');
+ sb.className='sbox'+(a?' scoped '+AR:'');b.hidden=!a;
+ if(a){b.textContent=a.t+' ×';b.className='scope '+AR;b.title='Buscando solo en '+a.t+'. Toca para buscar en todo el manual';Q.placeholder='Buscar en '+a.t+'…';requestAnimationFrame(()=>sb.style.setProperty('--scw',(b.offsetWidth+16)+'px'))}
+ else Q.placeholder='Buscar en todo el manual: hiperK, ceftriaxona, KCl…';
+ Q.setAttribute('aria-label',a?'Buscar en '+a.t:'Buscar en todo el manual');
+ const bk=$('back');bk.textContent=a?'‹ '+a.t:'‹ Inicio';
+}
+function rank(terms,pool){
  const res=[];
- for(const f of D.fichas){
+ for(const f of pool){
   const T=f._t,S=f._s,X=f._x;let sc=0,ok=true;
   for(const t of terms){
    let s=0;
@@ -191,9 +205,18 @@ function search(raw){
   const hs=f._h.filter(h=>terms.every(t=>h[2].includes(t))).slice(0,4);
   res.push({f,sc:sc+hs.length*5,hs});
  }
- res.sort((a,b)=>b.sc-a.sc);
- if(!res.length){V.innerHTML=`<p class="empty">Sin resultados para “${esc(raw)}”. Prueba con otra palabra o una sigla (por ejemplo, NAC, CAD, FA).</p>`;return}
- V.innerHTML=`<div class="list">${res.slice(0,30).map(r=>item(r.f,r.hs.map(h=>`<span class="hl">→ ${esc(h[1])}</span>`).join(''))).join('')}</div>`;
+ return res.sort((a,b)=>b.sc-a.sc);
+}
+function search(raw){
+ const q=norm(raw.trim());if(!q){AR?area(D.areas.find(x=>x.k===AR)):home();return}
+ const terms=q.split(/\s+/).filter(Boolean);
+ const a=AR&&D.areas.find(x=>x.k===AR);
+ const res=rank(terms,a?D.fichas.filter(f=>AS[AR].has(f.id)):D.fichas);
+ let other='';
+ if(a){const o=D.areas.find(x=>x.k!==AR),n=rank(terms,D.fichas.filter(f=>AS[o.k].has(f.id)&&!AS[AR].has(f.id))).length;
+  if(n)other=`<a class="other" href="#area-${o.k}" data-k="${o.k}">${res.length?'También hay':'No está en '+esc(a.t)+', pero hay'} ${n} resultado${n>1?'s':''} solo en ${esc(o.t)} →</a>`}
+ if(!res.length){V.innerHTML=`<p class="empty">Sin resultados para “${esc(raw)}”${a?' en '+esc(a.t):''}. Prueba con otra palabra o una sigla (por ejemplo, NAC, CAD, FA).</p>${other}`;return}
+ V.innerHTML=`${a?`<p class="foot" style="margin-top:0">Resultados en ${esc(a.t)}</p>`:''}<div class="list">${res.slice(0,30).map(r=>item(r.f,r.hs.map(h=>`<span class="hl">→ ${esc(h[1])}</span>`).join(''))).join('')}</div>${other}`;
  V.querySelectorAll('.it').forEach((a,i)=>{const r=res[i];if(r.hs.length)a.href='#'+r.hs[0][0]});
 }
 function copyText(el,title){
@@ -270,7 +293,7 @@ function area(a){
 function route(){
  const h=decodeURIComponent(location.hash.slice(1));
  document.body.classList.toggle('calc',h.startsWith('calc'));
- $('back').hidden=!h;
+ $('back').hidden=!h&&!AR;
  if(h.startsWith('calc')){
   V.innerHTML='';document.title='Calculadora · Manual v1';
   const v=h.split('-')[1]||'mantencion',cf=$('cf'),want='calc.html#'+v;
@@ -279,21 +302,26 @@ function route(){
  }
  if(!D)return;
  panel();
- if(h.startsWith('cat-')){const c=D.cats.find(c=>'cat-'+c.k===h);if(c)return cat(c)}
- if(h.startsWith('area-')){const a=(D.areas||[]).find(a=>'area-'+a.k===h);if(a)return area(a)}
- if(!h){Q.value.trim()?search(Q.value):home();if(!Q.value.trim())scrollTo(0,0);return}
+ if(h.startsWith('cat-')){const c=D.cats.find(c=>'cat-'+c.k===h);if(c){setArea(null);return cat(c)}}
+ if(h.startsWith('area-')){const a=(D.areas||[]).find(a=>'area-'+a.k===h);if(a){setArea(a.k);$('back').textContent='‹ Inicio';return area(a)}}
+ if(!h){if(Q.value.trim())return search(Q.value);setArea(null);home();scrollTo(0,0);return}
+ setArea(AR);
  if(byId[h])return ficha(byId[h],null);
  if(D.sub[h])return ficha(byId[D.sub[h]],h);
  home();
 }
-$('back').addEventListener('click',()=>{Q.value='';$('qx').hidden=true;location.hash=''});
-Q.addEventListener('input',()=>{$('qx').hidden=!Q.value;if(location.hash&&location.hash!=='#'){history.replaceState(null,'',location.pathname+location.search);document.body.classList.remove('calc');$('back').hidden=false}search(Q.value)});
+$('back').addEventListener('click',()=>{const h=decodeURIComponent(location.hash.slice(1));Q.value='';$('qx').hidden=true;if(AR&&h!=='area-'+AR)location.hash='area-'+AR;else{setArea(null);location.hash='';route()}});
+$('scope').addEventListener('click',()=>{setArea(null);if(Q.value.trim())search(Q.value);Q.focus();toast('Buscando en todo el manual')});
+document.querySelector('h1 a').addEventListener('click',()=>{setArea(null)});
+Q.addEventListener('input',()=>{$('qx').hidden=!Q.value;if(location.hash&&location.hash!=='#'){history.replaceState(null,'',location.pathname+location.search);document.body.classList.remove('calc');$('back').hidden=false;setArea(AR)}search(Q.value)});
 Q.addEventListener('keydown',e=>{if(e.key==='Enter'){const a=V.querySelector('.it');if(a){Q.blur();location.hash=a.getAttribute('href')}}});
-$('qx').addEventListener('click',()=>{Q.value='';$('qx').hidden=true;Q.focus();route()});
-V.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a&&Q.value){Q.value='';$('qx').hidden=true}});
+$('qx').addEventListener('click',()=>{Q.value='';$('qx').hidden=true;Q.focus();if(AR&&!location.hash.slice(1))location.hash='area-'+AR;else route()});
+V.addEventListener('click',e=>{const o=e.target.closest('a.other');if(o){e.preventDefault();setArea(o.dataset.k);search(Q.value);scrollTo(0,0);return}const a=e.target.closest('a[href^="#"]');if(a&&Q.value){Q.value='';$('qx').hidden=true}});
 addEventListener('hashchange',route);
 fetch('fichas.json').then(r=>r.json()).then(d=>{
  D=d;for(const f of d.fichas){byId[f.id]=f;f._t=norm(f.t+' '+f.d);f._s=norm(f.syn+' '+f.id.replace(/_/g,' '));f._x=norm(f.txt);f._h=f.h.map(h=>[h[0],h[1],norm(h[1])])}
+ D.areas.forEach(a=>AS[a.k]=new Set(a.secs.flatMap(x=>x.ids)));
+ const h0=decodeURIComponent(location.hash.slice(1));setArea(h0===''?null:ss.get());
  panel();
  const qq=new URLSearchParams(location.search).get('q');if(qq&&!location.hash){Q.value=qq;$('qx').hidden=false}
  route();

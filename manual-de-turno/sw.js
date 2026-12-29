@@ -1,4 +1,4 @@
-const V='mt-v5.13-2026-12-29';
+const V='mt-v5.14-2026-12-29';
 const FILES=['./','index.html','fichas.json','calc.html','manifest.webmanifest','icon-180.png','icon-512.png','img/epidural.jpg','img/hic.jpg','img/hsa.jpg','img/iam_ant.jpg','img/iam_inf.jpg','img/neumotorax.jpg','img/oma.jpg','img/ome.jpg','img/subdural.jpg','img/timpano_normal.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
