@@ -476,7 +476,7 @@ function mgpca(){
  const mg=n('g_mg'),tdp=$('g_tdp').checked,erc=$('g_erc').checked;
  let h='';
  if(mg>0){
-  if(tdp)h=`<div class="rx" id="g_rx1">1. Sulfato de magnesio 2 g EV en 2 min (torsades), luego 2 g en 100 mL de SF en 1 h\n2. Monitor ECG; control de Mg en 6 h${erc?'\n3. ERC: vigilar reflejos y FR (hipermagnesemia)':''}</div>${copyBtn('g_rx1')}`;
+  if(tdp)h=`<div class="rx" id="g_rx1">1. Sulfato de magnesio 2 g EV en 10–15 min (torsades con pulso; en 1–2 min solo si es inestable o sin pulso), luego 2 g en 100 mL de SF en 1 h\n2. Monitor ECG; control de Mg en 6 h${erc?'\n3. ERC: vigilar reflejos y FR (hipermagnesemia)':''}</div>${copyBtn('g_rx1')}`;
   else if(mg<1.0)h=`<div class="rx" id="g_rx1">1. Sulfato de magnesio ${erc?'1–2':'2'} g EV en 100 mL de SF en 1 h; repetir c/6–12 h hasta ${erc?'2–3':'4–6'} g en 24 h\n2. Control de Mg a las 12–24 h${erc?'\n3. ERC: reducir dosis un 50%, vigilar reflejos y FR':''}</div>${copyBtn('g_rx1')}`;
   else if(mg<1.7)h=`<div class="rx" id="g_rx1">1. Sulfato de magnesio 1–2 g EV en 100 mL de SF en 1 h, o Mg VO (por ejemplo, óxido de Mg 400 mg c/12 h) si es asintomático\n2. Control de Mg en 24–48 h</div>${copyBtn('g_rx1')}`;
   else if(mg>2.6)h=al('Mg alto: suspender los aportes de Mg (laxantes, antiácidos). Si hay síntomas: gluconato de calcio 10% 10–20 mL EV; diálisis en ERC.','w');

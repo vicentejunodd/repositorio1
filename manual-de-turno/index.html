@@ -34,6 +34,8 @@ main{max-width:860px;margin:0 auto;padding:14px 14px 80px}
 .qa{display:flex;flex-direction:column;gap:2px;padding:14px;border-radius:14px;background:var(--tea);color:#fff;min-height:84px}
 .qa b{font:700 18px/1.15 "Inter Tight",sans-serif}.qa span{font-size:13px;opacity:.85}
 .qa.alt{background:var(--bro)}
+.qa.urg{background:#a8322d}
+.area2 .qa{min-height:110px}.area2 .qa b{font-size:24px}
 h3.g{font:700 15px/1.2 "Inter Tight",sans-serif;color:var(--tea);margin:22px 0 8px}
 :root[data-theme=dark] h3.g{color:#7cc4ff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) h3.g{color:#7cc4ff}}
@@ -58,6 +60,7 @@ h3.g{font:700 15px/1.2 "Inter Tight",sans-serif;color:var(--tea);margin:22px 0 8
 .cp{flex:none;background:#fff;color:var(--bro);border:0;border-radius:8px;min-height:34px;padding:0 10px;font-size:13px;font-weight:700}
 #f ol.ind{padding-left:26px;margin:4px 0 12px}
 #f ol.ind>li{margin-bottom:6px}
+#f pre.plantilla{white-space:pre-wrap;word-wrap:break-word;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--tea);border-radius:8px;padding:10px 12px;margin:4px 0 14px;overflow-x:auto}
 #f ol.ind>li::marker{font-weight:700;color:var(--tea)}
 #f ul,#f ol{padding-left:22px;margin:4px 0 10px}#f li{margin-bottom:4px}
 #f .scroll{overflow-x:auto;margin:6px 0 12px;-webkit-overflow-scrolling:touch}
@@ -83,6 +86,7 @@ h3.g{font:700 15px/1.2 "Inter Tight",sans-serif;color:var(--tea);margin:22px 0 8
 #f .ind-h.pedh,#f .ped .ind-h{background:#6b3fa0}
 #f .ind-h.pedh .cp,#f .ped .ind-h .cp{color:#6b3fa0}
 #f .ped h3{color:light-dark(#6b3fa0,#c9a8f0)}
+#f .ped pre.plantilla{border-left-color:#6b3fa0}
 .cats a.pedc{background:#6b3fa0;color:#fff}.cats a.pedc small{color:#e6d8f5}
 .cats a.pedc.on{outline:3px solid #ffb36b}
 .it.pedi{border-left:5px solid #6b3fa0}
@@ -162,11 +166,11 @@ function item(f,extra=''){return `<a class="it${isPed(f)?' pedi':''}" href="#${f
 function home(){
  document.title='Manual v1';
  const fv=favs.map(i=>byId[i]).filter(Boolean),rc=rec.map(i=>byId[i]).filter(f=>f&&!favs.includes(f.id)).slice(0,5);
- let h=`<div class="quick"><a class="qa" href="#calc"><b>Calculadora</b><span>sueros, Na, K, Mg, P, Ca, insulina</span></a><a class="qa alt" href="#ind_guia"><b>Indicaciones por sistema</b><span>IAM, ACV, NAC, CAD, HDA…</span></a></div>`;
+ let h=`<div class="quick area2">${(D.areas||[]).map(a=>`<a class="qa${a.k==='sala'?' alt':' urg'}" href="#area-${a.k}"><b>${esc(a.t)}</b><span>${esc(a.d)}</span></a>`).join('')}</div>`;
  if(fv.length)h+=`<h3 class="g">Favoritos</h3><div class="list">${fv.map(f=>item(f)).join('')}</div>`;
  if(rc.length)h+=`<h3 class="g">Vistos hace poco</h3><div class="list">${rc.map(f=>item(f)).join('')}</div>`;
  D.groups.forEach((g,i)=>{h+=`<h3 class="g${g.startsWith('Pediatría')?' pedg':''}">${esc(g)}</h3><div class="list">${D.fichas.filter(f=>f.g===i).map(f=>item(f)).join('')}</div>`});
- h+=`<p class="foot">No reemplaza el juicio clínico ni el protocolo local. Verifica siempre las dosis. Versión v5.7 · 26 de diciembre de 2026. Si usas la copia instalada, esta fecha te dice si está al día.</p>`;
+ h+=`<p class="foot">No reemplaza el juicio clínico ni el protocolo local. Verifica siempre las dosis. Versión v5.13 · 29 de diciembre de 2026. Si usas la copia instalada, esta fecha te dice si está al día.</p>`;
  V.innerHTML=h;
 }
 function search(raw){
@@ -193,6 +197,7 @@ function search(raw){
  V.querySelectorAll('.it').forEach((a,i)=>{const r=res[i];if(r.hs.length)a.href='#'+r.hs[0][0]});
 }
 function copyText(el,title){
+ if(el.matches('pre.plantilla'))return el.textContent.replace(/\u00a0/g,' ').trim();
  const lis=[...el.querySelectorAll(':scope > li')].map((li,i)=>`${i+1}. ${li.textContent.replace(/\s+/g,' ').trim()}`);
  return (title?title+'\n':'')+lis.join('\n');
 }
@@ -200,10 +205,11 @@ function addCopy(scope){
  scope.querySelectorAll('.ind-h').forEach(h=>{
   if(h.querySelector('.cp'))return;
   let n=h.nextElementSibling;while(n&&n.classList.contains('ficha')&&!n.classList.contains('unica'))n=n.nextElementSibling;
-  if(!n||!n.matches('ol.ind'))return;
+  if(!n||!n.matches('ol.ind,pre.plantilla'))return;
+  const pl=n.matches('pre.plantilla');
   const t=h.textContent.trim();h.innerHTML=`<span>${esc(t)}</span>`;
   const b=document.createElement('button');b.className='cp';b.textContent='Copiar';b.type='button';
-  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(copyText(n,t));toast('Indicación copiada')}catch(e){toast('No se pudo copiar: mantén presionado el texto')}});
+  b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(copyText(n,t));toast(pl?'Plantilla copiada':'Indicación copiada')}catch(e){toast('No se pudo copiar: mantén presionado el texto')}});
   h.appendChild(b);
  });
 }
@@ -233,7 +239,7 @@ function ficha(f,anchor){
 }
 function panel(){
  const h=decodeURIComponent(location.hash.slice(1));
- $('pc').innerHTML=`<h4>Protocolos</h4><div class="chips">${D.quick.map(q=>`<a href="#${esc(q.a)}">${esc(q.t)}</a>`).join('')}</div><h4>Categorías</h4><div class="cats">${D.cats.map(c=>`<a href="#cat-${c.k}" class="${c.ped?'pedc':''}${h==='cat-'+c.k?' on':''}"${h==='cat-'+c.k?' aria-current="page"':''}><span>${esc(c.t)}</span><small>${catN(c)}</small></a>`).join('')}</div><h4>Herramientas</h4><div class="cats"><a href="#calc"><span>Calculadora</span></a><a href="#ind_guia"><span>Indicaciones por sistema</span></a><a href="#"><span>Todas las fichas</span></a></div>`;
+ $('pc').innerHTML=`<h4>Áreas</h4><div class="cats">${(D.areas||[]).map(a=>`<a href="#area-${a.k}" class="${h==='area-'+a.k?'on':''}"><span>${esc(a.t)}</span><small>${a.secs.reduce((n,s)=>n+s.ids.length,0)}</small></a>`).join('')}</div><h4>Protocolos</h4><div class="chips">${D.quick.map(q=>`<a href="#${esc(q.a)}">${esc(q.t)}</a>`).join('')}</div><h4>Categorías</h4><div class="cats">${D.cats.map(c=>`<a href="#cat-${c.k}" class="${c.ped?'pedc':''}${h==='cat-'+c.k?' on':''}"${h==='cat-'+c.k?' aria-current="page"':''}><span>${esc(c.t)}</span><small>${catN(c)}</small></a>`).join('')}</div><h4>Herramientas</h4><div class="cats"><a href="#calc"><span>Calculadora</span></a><a href="#ind_guia"><span>Indicaciones por sistema</span></a><a href="#"><span>Todas las fichas</span></a></div>`;
 }
 const isWide=()=>matchMedia('(min-width:1180px)').matches;
 function openP(o){if(isWide())o=false;$('pnl').classList.toggle('open',o);$('pov').classList.toggle('on',o);$('pb').setAttribute('aria-expanded',o)}
@@ -253,6 +259,14 @@ function cat(c){
  else h+=`<div class="list">${c.ids.map(i=>byId[i]).filter(Boolean).map(f=>item(f)).join('')}</div>`;
  V.innerHTML=h;scrollTo(0,0);
 }
+function area(a){
+ document.title=a.t+' · Manual v1';
+ let h=`<div class="fh"><h2>${esc(a.t)}</h2></div>`;
+ h+=`<div class="quick"><a class="qa" href="#calc"><b>Calculadora</b><span>sueros, Na, K, Mg, P, Ca, insulina</span></a>${a.k==='sala'?`<a class="qa alt" href="#ind_guia"><b>Indicaciones por sistema</b><span>IAM, ACV, NAC, CAD, HDA…</span></a>`:`<a class="qa urg" href="#plt_graves"><b>Plantillas y derivación</b><span>cuadros graves, hoja de derivación</span></a>`}</div>`;
+ if(a.k==='urg')h+=`<h3 class="g">Protocolos</h3><div class="chips">${D.quick.map(q=>`<a href="#${esc(q.a)}">${esc(q.t)}</a>`).join('')}</div>`;
+ h+=a.secs.map(s=>{const ped=s.t.startsWith('Pediatría');return `<h3 class="g${ped?' pedg':''}">${esc(s.t)}</h3>${ped?'<p class="foot" style="margin-top:0"><a href="#cat-ped">Ver Pediatría por subcategorías →</a></p>':''}<div class="list">${s.ids.map(i=>byId[i]).filter(Boolean).map(f=>item(f)).join('')}</div>`}).join('');
+ V.innerHTML=h;scrollTo(0,0);
+}
 function route(){
  const h=decodeURIComponent(location.hash.slice(1));
  document.body.classList.toggle('calc',h.startsWith('calc'));
@@ -266,6 +280,7 @@ function route(){
  if(!D)return;
  panel();
  if(h.startsWith('cat-')){const c=D.cats.find(c=>'cat-'+c.k===h);if(c)return cat(c)}
+ if(h.startsWith('area-')){const a=(D.areas||[]).find(a=>'area-'+a.k===h);if(a)return area(a)}
  if(!h){Q.value.trim()?search(Q.value):home();if(!Q.value.trim())scrollTo(0,0);return}
  if(byId[h])return ficha(byId[h],null);
  if(D.sub[h])return ficha(byId[D.sub[h]],h);
